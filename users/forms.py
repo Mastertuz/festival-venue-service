@@ -1,4 +1,10 @@
-from django.contrib.auth.forms import AuthenticationForm
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+
+User = get_user_model()
+
+EMAIL_TAKEN = "Этот адрес электронной почты уже используется."
 
 
 class LoginForm(AuthenticationForm):
@@ -18,3 +24,47 @@ class LoginForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         self.fields["username"].label = "Логин"
         self.fields["password"].label = "Пароль"
+
+
+class UniqueEmailMixin:
+    """Собственная проверка почты: адрес не должен принадлежать другой учётной записи.
+
+    На уникальный адрес опирается восстановление пароля, а в модели AbstractUser поле email
+    уникальным не является.
+    """
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        # self.instance.pk равен None при регистрации; в профиле своя запись исключается.
+        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(EMAIL_TAKEN)
+        return email
+
+
+class CustomUserCreationForm(UniqueEmailMixin, UserCreationForm):
+    """Форма регистрации на основе UserCreationForm для пользовательской модели.
+
+    Поля password1 и password2, их совпадение, валидаторы паролей, проверку уникальности
+    логина и сохранение пароля в виде хеша даёт базовый класс.
+    """
+
+    email = forms.EmailField(
+        label="Электронная почта", help_text="Нужна для восстановления пароля."
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "name", "email")
+        labels = {"username": "Логин", "name": "Имя для отображения"}
+
+    def clean_password2(self):
+        """Собственное правило: пароль не должен совпадать с логином.
+
+        В Django 5.2 у UserCreationForm нет метода clean_password2() (совпадение паролей
+        проверяется в clean()), поэтому super().clean_password2() не вызывается.
+        """
+        password = self.cleaned_data.get("password2")
+        username = self.cleaned_data.get("username")
+        if username and password and password.casefold() == username.casefold():
+            raise forms.ValidationError("Пароль не должен совпадать с логином.")
+        return password

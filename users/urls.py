@@ -3,6 +3,7 @@ from django.urls import path, reverse_lazy
 
 from homepage.context_processors import SITE_NAME
 
+from . import views
 from .forms import LoginForm
 
 app_name = "users"
@@ -30,6 +31,8 @@ urlpatterns = [
     ),
     # LogoutView в Django 5 завершает сеанс только по POST-запросу.
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("register/", views.RegisterView.as_view(), name="register"),
+    path("register-done/", views.RegisterDoneView.as_view(), name="register_done"),
     # Смена пароля авторизованным пользователем: нужно знать текущий пароль.
     path(
         "password-change/",

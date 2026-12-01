@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="auth-page">
+        <h1 class="h3">Регистрация завершена</h1>
+        <p>Учётная запись создана. Теперь можно войти в систему.</p>
+        <a href="{% url 'users:login' %}" class="btn btn-primary">Перейти к входу</a>
+    </div>
+{% endblock %}
