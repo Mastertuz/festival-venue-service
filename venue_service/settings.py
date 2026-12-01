@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "venues.apps.VenuesConfig",
     "bookings.apps.BookingsConfig",
     "festivals.apps.FestivalsConfig",
+    "users.apps.UsersConfig",
 ]
 
 MIDDLEWARE = [
@@ -102,6 +103,10 @@ DATABASES = {
         "NAME": BASE_DIR / "db.sqlite3",
     }
 }
+
+
+# Пользовательская модель, которую использует система аутентификации (ПР14).
+AUTH_USER_MODEL = "users.User"
 
 
 # Password validation
