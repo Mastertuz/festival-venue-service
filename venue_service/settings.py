@@ -116,6 +116,13 @@ LOGIN_REDIRECT_URL = "homepage:index"
 LOGOUT_REDIRECT_URL = "homepage:index"
 
 
+# Почта (ПР14). Файловый бэкенд не отправляет письма по сети, а сохраняет каждое в отдельный
+# файл каталога sent_emails/ (каталог исключён из Git).
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+DEFAULT_FROM_EMAIL = "noreply@festival-venue.example"
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

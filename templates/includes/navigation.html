@@ -8,6 +8,7 @@
     <div class="ms-auto d-flex align-items-center flex-wrap gap-1">
         {% if user.is_authenticated %}
             <span class="navbar-text fw-semibold me-1">{{ user }}</span>
+            <a class="nav-link" href="{% url 'users:password_change' %}">Сменить пароль</a>
             {# Выход изменяет состояние сеанса, поэтому это POST-форма с CSRF-токеном. #}
             <form method="post" action="{% url 'users:logout' %}" class="d-inline">
                 {% csrf_token %}
