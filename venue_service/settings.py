@@ -14,6 +14,8 @@ from pathlib import Path
 
 from django.contrib.messages import constants as message_constants
 
+from venue_service.secrets import load_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,8 +23,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-gxkz@9%k+0t@7duigmg#eyj5dfwe9fk^+krz0afix1e7c*q#91"
+# Секретный ключ подписывает сессии и токены восстановления пароля, поэтому в репозитории он
+# не хранится (ПР14): берётся из переменной окружения или из локального файла .secret_key.
+SECRET_KEY = load_secret_key(BASE_DIR / ".secret_key")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
