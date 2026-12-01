@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="auth-page">
+        <h1 class="h3 mb-4">Мой профиль</h1>
+
+        {# Логин показан для сведения: поля с именем username в форме нет. #}
+        <div class="mb-3">
+            <label for="profile-username" class="form-label">Логин</label>
+            <input
+                type="text"
+                id="profile-username"
+                class="form-control bg-body-secondary"
+                value="{{ profile.username }}"
+                readonly
+            >
+            <div class="form-text">Логин используется для входа и не изменяется.</div>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% include "registration/includes/form_fields.html" %}
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+        </form>
+    </div>
+{% endblock %}

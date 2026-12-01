@@ -68,3 +68,18 @@ class CustomUserCreationForm(UniqueEmailMixin, UserCreationForm):
         if username and password and password.casefold() == username.casefold():
             raise forms.ValidationError("Пароль не должен совпадать с логином.")
         return password
+
+
+class UserProfileForm(UniqueEmailMixin, forms.ModelForm):
+    """Форма профиля: изменяются только имя и почта.
+
+    Поля перечислены явно: логина, пароля, групп и признаков is_staff/is_superuser в форме нет,
+    поэтому значения с такими именами из запроса игнорируются.
+    """
+
+    email = forms.EmailField(label="Электронная почта")
+
+    class Meta:
+        model = User
+        fields = ("name", "email")
+        labels = {"name": "Имя для отображения"}

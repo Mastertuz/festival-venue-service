@@ -31,6 +31,7 @@ urlpatterns = [
     ),
     # LogoutView в Django 5 завершает сеанс только по POST-запросу.
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("profile/", views.ProfileUpdateView.as_view(), name="profile"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("register-done/", views.RegisterDoneView.as_view(), name="register_done"),
     # Смена пароля авторизованным пользователем: нужно знать текущий пароль.
