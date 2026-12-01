@@ -108,6 +108,13 @@ DATABASES = {
 # Пользовательская модель, которую использует система аутентификации (ПР14).
 AUTH_USER_MODEL = "users.User"
 
+# Страница входа: сюда перенаправляются неавторизованные пользователи (login_required и
+# LoginRequiredMixin). Значения — имена маршрутов.
+LOGIN_URL = "users:login"
+# Куда перейти после входа (если не задан параметр next) и после выхода.
+LOGIN_REDIRECT_URL = "homepage:index"
+LOGOUT_REDIRECT_URL = "homepage:index"
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

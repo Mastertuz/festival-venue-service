@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="auth-page">
+        <h1 class="h3 mb-4">Вход</h1>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% include "registration/includes/form_fields.html" %}
+            {# Адрес страницы, с которой пользователя перенаправили на вход. #}
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-primary">Войти</button>
+        </form>
+    </div>
+{% endblock %}

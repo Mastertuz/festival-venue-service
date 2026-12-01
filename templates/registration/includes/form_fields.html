@@ -1,0 +1,10 @@
+{# Общая разметка форм пользовательской подсистемы: общие ошибки формы и её поля. #}
+{% for error in form.non_field_errors %}
+    <div class="alert alert-danger">{{ error }}</div>
+{% endfor %}
+
+{% for field in form %}
+    <div class="mb-3">
+        {% include "includes/field.html" with field=field %}
+    </div>
+{% endfor %}

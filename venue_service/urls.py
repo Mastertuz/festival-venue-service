@@ -25,6 +25,7 @@ urlpatterns = [
     path("", include("homepage.urls")),
     path("venues/", include("venues.urls")),
     path("bookings/", include("bookings.urls")),
+    path("users/", include("users.urls")),
 ]
 
 # В режиме разработки загруженные файлы раздаёт сервер Django; в рабочей среде медиафайлы
