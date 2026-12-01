@@ -86,6 +86,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # Название сервиса и число площадок для общего шаблона (ПР10).
                 "homepage.context_processors.site_context",
+                # Признак менеджера бронирований для навигации (ПР14).
+                "users.context_processors.navigation_context",
             ],
         },
     },

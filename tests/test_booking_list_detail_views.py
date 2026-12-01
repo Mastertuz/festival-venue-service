@@ -149,8 +149,8 @@ def test_dynamic_total_counts_all_rows_matching_filters_not_only_the_page(seven)
 def test_dynamic_total_does_not_add_a_query(seven, django_assert_num_queries):
     # count и выборка страницы, списки площадок и организаторов в форме, счётчик процессора
     client = owner_client()
-    # Ещё два запроса — сессия и вошедший пользователь.
-    with django_assert_num_queries(7):
+    # Ещё четыре запроса — сессия, вошедший пользователь, его личные и групповые права.
+    with django_assert_num_queries(9):
         client.get("/bookings/")
 
 
@@ -216,8 +216,10 @@ def test_detail_loads_related_objects_in_one_query(seven):
     view = BookingDetailView()
     view.request = RequestFactory().get(f"/bookings/{booking.pk}/")
     view.request.user = default_owner()
+    # Набор строится заранее: проверка разрешений читает права отдельными запросами.
+    queryset = view.get_queryset()
     with CaptureQueriesContext(connection) as queries:
-        obj = view.get_queryset().get(pk=booking.pk)
+        obj = queryset.get(pk=booking.pk)
         obj.festival.organizer.name
         obj.venue.name
     assert len(queries) == 1

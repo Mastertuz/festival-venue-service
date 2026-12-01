@@ -63,6 +63,10 @@
                     Бронирование №{{ booking.id }}:
                     {{ booking.festival_name }} → {{ booking.venue_name }},
                     {{ booking.booking_date|date:"d.m.Y" }}
+                    {# В чужой записи (видна только с разрешением) подписан владелец. #}
+                    {% if booking.user_id != user.pk %}
+                        <span class="text-muted">— {{ booking.owner_name }}</span>
+                    {% endif %}
                 </a>
                 <div class="d-flex align-items-center gap-2">
                     {% include "bookings/includes/booking_status.html" %}

@@ -55,6 +55,8 @@ def test_bookings_list_rows_are_dictionaries_with_related_names(orm_data):
         "capacity",
         "organizer_name",
         "status",
+        "user_id",
+        "owner_name",
     }
     assert rows[0]["organizer_name"] == "АНО «Арт-Ивент»"
     assert isinstance(rows[0]["booking_date"], date)
@@ -103,8 +105,8 @@ def test_booking_list_query_count(orm_data, django_assert_num_queries):
     """Число записей, страница бронирований, площадки и организаторы для формы и count()
     контекстного процессора site_context (число площадок в навигации)."""
     client = owner_client()
-    # Ещё два запроса — сессия и пользователь, который выполнил вход.
-    with django_assert_num_queries(7):
+    # Ещё четыре запроса — сессия, вошедший пользователь, его личные и групповые права.
+    with django_assert_num_queries(9):
         client.get("/bookings/")
 
 
@@ -145,9 +147,9 @@ def test_booking_detail_in_empty_database_returns_404(db):
 
 def test_booking_detail_uses_select_related_single_query(orm_data, django_assert_num_queries):
     """Бронирование, фестиваль, организатор и площадка загружаются одним запросом
-    (ещё три запроса — сессия, вошедший пользователь и count() процессора site_context)."""
+    (остальные — сессия, пользователь, два запроса прав и count() процессора site_context)."""
     client = owner_client()
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(6):
         response = client.get("/bookings/%d/" % orm_data["active"].pk)
         assert response.status_code == 200
 

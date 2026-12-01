@@ -284,7 +284,7 @@ def test_changing_one_parameter_changes_result(many):
 
 
 def test_query_count_does_not_depend_on_number_of_bookings(many, django_assert_num_queries):
-    # 4 запроса страницы, count() контекстного процессора site_context, сессия и пользователь.
+    # 4 запроса страницы, count() процессора site_context, сессия, пользователь и два запроса прав.
     client = owner_client()
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(9):
         client.get("/bookings/", {"sort": "organizer"})

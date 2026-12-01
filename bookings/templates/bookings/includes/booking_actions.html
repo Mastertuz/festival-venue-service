@@ -1,10 +1,16 @@
 {% comment %}
     Действия с активным бронированием: переход к редактированию и отмена.
-    Шаблон получает и словарь из values(), и объект Booking: идентификатор берётся из booking.id.
+    Шаблон получает и словарь из values(), и объект Booking: id и user_id есть у обоих.
+    Кнопка показывается владельцу или пользователю с нужным разрешением. Это только
+    отображение: те же правила проверяют представления.
 {% endcomment %}
-<a href="{% url 'bookings:update' booking.id %}" class="btn btn-sm btn-warning">Редактировать</a>
-{# Отмена изменяет данные, поэтому выполняется POST-запросом с CSRF-токеном, а не ссылкой. #}
-<form method="post" action="{% url 'bookings:cancel' booking.id %}" class="d-inline">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-sm btn-danger">Отменить</button>
-</form>
+{% if booking.user_id == user.pk or perms.bookings.change_booking %}
+    <a href="{% url 'bookings:update' booking.id %}" class="btn btn-sm btn-warning">Редактировать</a>
+{% endif %}
+{% if booking.user_id == user.pk or perms.bookings.cancel_booking %}
+    {# Отмена изменяет данные, поэтому выполняется POST-запросом с CSRF-токеном, а не ссылкой. #}
+    <form method="post" action="{% url 'bookings:cancel' booking.id %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-danger">Отменить</button>
+    </form>
+{% endif %}

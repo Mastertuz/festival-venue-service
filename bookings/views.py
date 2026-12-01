@@ -17,6 +17,12 @@ from venues.models import Venue
 
 from .forms import BookingFilterForm, BookingForm
 
+# Разрешения, дающие доступ к бронированиям других пользователей: полное имя разрешения —
+# метка приложения и кодовое имя.
+VIEW_ANY = "bookings.view_booking"
+CHANGE_ANY = "bookings.change_booking"
+CANCEL_ANY = "bookings.cancel_booking"
+
 # Площадка считается «часто бронируемой», если у неё больше стольких активных бронирований.
 POPULAR_THRESHOLD = 2
 
@@ -83,9 +89,9 @@ class BookingListView(LoginRequiredMixin, DataMixin, ListView):
             self.sort = data["sort"] or DEFAULT_SORT
             self.descending = data["dir"] == "desc"
 
-        # Только бронирования текущего пользователя. Ограничение стоит первым: параметры
-        # фильтрации ниже могут лишь сузить этот набор, но не добавить в него чужие записи.
-        bookings_data = Booking.objects.filter(user=self.request.user)
+        # Свои бронирования (все — только с разрешением на просмотр). Ограничение стоит первым:
+        # параметры фильтрации ниже могут лишь сузить этот набор, но не расширить его.
+        bookings_data = Booking.objects.available_to(self.request.user, VIEW_ANY)
 
         # Фильтр по статусу: только активные бронирования (метод пользовательского QuerySet).
         if self.only_active:
@@ -120,8 +126,12 @@ class BookingListView(LoginRequiredMixin, DataMixin, ListView):
             venue_name=F("venue__name"),
             capacity=F("venue__capacity"),
             organizer_name=F("festival__organizer__name"),
+            owner_name=F("user__name"),
         ).values(
             "id",
+            # Идентификатор владельца нужен шаблону, чтобы решить, какие кнопки показывать.
+            "user_id",
+            "owner_name",
             "festival_name",
             "booking_date",
             "venue_name",
@@ -225,8 +235,8 @@ class BookingUpdateView(LoginRequiredMixin, DataMixin, BookingSaveMixin, UpdateV
     success_message = "Изменения сохранены."
 
     def get_queryset(self):
-        """Изменять можно только свои активные бронирования: остальные дают ответ 404."""
-        return Booking.objects.active().filter(user=self.request.user)
+        """Свои активные бронирования (любые — с разрешением change_booking), иначе 404."""
+        return Booking.objects.active().available_to(self.request.user, CHANGE_ANY)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -246,9 +256,11 @@ def booking_cancel(request, booking_id):
     Операция изменяет данные, поэтому доступна только методом POST (GET даёт ответ 405)
     и защищена CSRF-токеном формы.
     """
-    # Отменить можно только своё активное бронирование. Чужое, отсутствующее и уже отменённое
-    # дают один и тот же ответ 404: по ответу нельзя узнать, существует ли чужая запись.
-    booking = get_object_or_404(Booking.objects.active(), pk=booking_id, user=request.user)
+    # Отменить можно своё активное бронирование (любое — с разрешением cancel_booking).
+    # Чужое, отсутствующее и уже отменённое дают один и тот же ответ 404: по ответу нельзя
+    # узнать, существует ли чужая запись.
+    bookings = Booking.objects.active().available_to(request.user, CANCEL_ANY)
+    booking = get_object_or_404(bookings, pk=booking_id)
     booking.cancel()
     messages.success(request, f"Бронирование №{booking.pk} отменено.")
     return redirect("bookings:list")
@@ -265,9 +277,9 @@ class BookingDetailView(LoginRequiredMixin, DataMixin, DetailView):
     title_page = "Бронирование"
 
     def get_queryset(self):
-        """Своё бронирование вместе с фестивалем, организатором и площадкой одним запросом."""
-        return Booking.objects.filter(user=self.request.user).select_related(
-            "festival__organizer", "venue"
+        """Доступное пользователю бронирование и связанные с ним объекты одним запросом."""
+        return Booking.objects.available_to(self.request.user, VIEW_ANY).select_related(
+            "festival__organizer", "venue", "user"
         )
 
     def get_context_data(self, **kwargs):

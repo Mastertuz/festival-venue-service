@@ -40,8 +40,8 @@
             <ul class="list-group mb-3">
                 {% for booking in upcoming_bookings %}
                     <li class="list-group-item d-flex justify-content-between">
-                        {# Карточка доступна владельцу, остальным показывается только название. #}
-                        {% if booking.user_id == user.pk %}
+                        {# Карточка доступна владельцу и имеющим право просмотра. #}
+                        {% if booking.user_id == user.pk or perms.bookings.view_booking %}
                             <a href="{% url 'bookings:detail' booking.pk %}">
                                 {{ booking.festival.name }}
                             </a>

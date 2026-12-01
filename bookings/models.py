@@ -21,6 +21,16 @@ class BookingQuerySet(models.QuerySet):
         """Только завершённые бронирования."""
         return self.filter(status=self.model.Status.COMPLETED)
 
+    def available_to(self, user, permission):
+        """Бронирования, с которыми пользователь может выполнить действие.
+
+        Свои записи доступны всегда. Все записи — только при разрешении permission (его дают
+        группа, индивидуальное назначение или статус активного суперпользователя).
+        """
+        if user.has_perm(permission):
+            return self
+        return self.filter(user=user)
+
     def for_date(self, selected_date):
         """Бронирования на указанную дату: дата берётся у фестиваля (festival__date)."""
         return self.filter(festival__date=selected_date)
@@ -120,3 +130,6 @@ class Booking(models.Model):
         ordering = ["festival__date", "pk"]
         verbose_name = "Бронирование"
         verbose_name_plural = "Бронирования"
+        # Собственное разрешение в дополнение к стандартным add/change/delete/view.
+        # Полное имя: bookings.cancel_booking.
+        permissions = [("cancel_booking", "Может отменять любые бронирования")]
