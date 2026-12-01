@@ -1,3 +1,4 @@
+from conftest import owner_client
 from django.conf import settings
 from django.test import Client, RequestFactory
 from django.test.utils import override_settings
@@ -55,7 +56,7 @@ def test_route_converter_mismatch_also_shows_custom_404_page(db):
 @NO_DEBUG
 def test_missing_objects_use_project_404_page(orm_data):
     venue = Client().get("/venues/999999/")
-    booking = Client().get("/bookings/999999/")
+    booking = owner_client().get("/bookings/999999/")
     assert venue.status_code == booking.status_code == 404
     # get_object_or_404() возбуждает Http404 — страницу строит handler404
     assert "homepage/404.html" in template_names(venue)

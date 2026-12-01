@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pytest
 from django.test import Client
 
+from conftest import default_owner, owner_client
 from bookings.models import Booking
 from festivals.models import Festival
 
@@ -22,7 +23,7 @@ def add_active_bookings_for(venue, organizer, count):
             expected_attendees=100,
             organizer=organizer,
         )
-        Booking.objects.create(festival=festival, venue=venue)
+        Booking.objects.create(user=default_owner(), festival=festival, venue=venue)
 
 
 def test_statistics_page_is_rendered_from_template(orm_data):
@@ -122,9 +123,9 @@ def test_statistics_makes_five_queries(orm_data, django_assert_num_queries):
 
 def test_statistics_is_in_navigation(orm_data, squash):
     for url in ("/", "/venues/", "/bookings/", "/bookings/statistics/"):
-        assert 'href="/bookings/statistics/">Статистика</a>' in squash(Client().get(url)), url
+        assert 'href="/bookings/statistics/">Статистика</a>' in squash(owner_client().get(url)), url
 
 
 def test_statistics_route_is_not_taken_for_booking_id(orm_data):
     assert Client().get("/bookings/statistics/").status_code == 200
-    assert Client().get("/bookings/%d/" % orm_data["active"].pk).status_code == 200
+    assert owner_client().get("/bookings/%d/" % orm_data["active"].pk).status_code == 200

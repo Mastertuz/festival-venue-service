@@ -1,4 +1,6 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -35,7 +37,7 @@ CONFLICT_TEXT = "Площадка уже забронирована"
 SEARCH_FIELDS = ["festival__name", "venue__name", "festival__organizer__name"]
 
 
-class BookingListView(DataMixin, ListView):
+class BookingListView(LoginRequiredMixin, DataMixin, ListView):
     """Список бронирований: поиск, фильтры, сортировка и постраничный вывод.
 
     Параметры фильтрации проверяет форма BookingFilterForm. Пагинацию включает ListView:
@@ -81,8 +83,9 @@ class BookingListView(DataMixin, ListView):
             self.sort = data["sort"] or DEFAULT_SORT
             self.descending = data["dir"] == "desc"
 
-        # Все бронирования; порядок по умолчанию (по дате фестиваля) задан в Meta модели.
-        bookings_data = Booking.objects.all()
+        # Только бронирования текущего пользователя. Ограничение стоит первым: параметры
+        # фильтрации ниже могут лишь сузить этот набор, но не добавить в него чужие записи.
+        bookings_data = Booking.objects.filter(user=self.request.user)
 
         # Фильтр по статусу: только активные бронирования (метод пользовательского QuerySet).
         if self.only_active:
@@ -188,7 +191,7 @@ class BookingSaveMixin:
         return redirect(self.get_success_url())
 
 
-class BookingCreateView(DataMixin, BookingSaveMixin, CreateView):
+class BookingCreateView(LoginRequiredMixin, DataMixin, BookingSaveMixin, CreateView):
     """Создание бронирования: GET показывает пустую форму, POST проверяет и сохраняет."""
 
     model = Booking
@@ -203,8 +206,13 @@ class BookingCreateView(DataMixin, BookingSaveMixin, CreateView):
         initial["festival"] = Festival.objects.filter(date__gte=timezone.localdate()).first()
         return initial
 
+    def form_valid(self, form):
+        # Владельца назначает сервер: поля user в форме нет, значение из запроса не читается.
+        form.instance.user = self.request.user
+        return super().form_valid(form)
 
-class BookingUpdateView(DataMixin, BookingSaveMixin, UpdateView):
+
+class BookingUpdateView(LoginRequiredMixin, DataMixin, BookingSaveMixin, UpdateView):
     """Редактирование бронирования: форма связывается с существующим объектом (instance)."""
 
     model = Booking
@@ -217,8 +225,8 @@ class BookingUpdateView(DataMixin, BookingSaveMixin, UpdateView):
     success_message = "Изменения сохранены."
 
     def get_queryset(self):
-        """Изменять можно только активные бронирования: остальные дают ответ 404."""
-        return Booking.objects.active()
+        """Изменять можно только свои активные бронирования: остальные дают ответ 404."""
+        return Booking.objects.active().filter(user=self.request.user)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -228,6 +236,9 @@ class BookingUpdateView(DataMixin, BookingSaveMixin, UpdateView):
         )
 
 
+# login_required стоит первым (внешним): анонимный пользователь уходит на страницу входа ещё
+# до проверки метода запроса.
+@login_required
 @require_POST
 def booking_cancel(request, booking_id):
     """Отмена бронирования: меняет статус, запись остаётся в базе данных.
@@ -235,14 +246,15 @@ def booking_cancel(request, booking_id):
     Операция изменяет данные, поэтому доступна только методом POST (GET даёт ответ 405)
     и защищена CSRF-токеном формы.
     """
-    # Отменить можно только активное бронирование; повторная отмена даёт ответ 404.
-    booking = get_object_or_404(Booking.objects.active(), pk=booking_id)
+    # Отменить можно только своё активное бронирование. Чужое, отсутствующее и уже отменённое
+    # дают один и тот же ответ 404: по ответу нельзя узнать, существует ли чужая запись.
+    booking = get_object_or_404(Booking.objects.active(), pk=booking_id, user=request.user)
     booking.cancel()
     messages.success(request, f"Бронирование №{booking.pk} отменено.")
     return redirect("bookings:list")
 
 
-class BookingDetailView(DataMixin, DetailView):
+class BookingDetailView(LoginRequiredMixin, DataMixin, DetailView):
     """Карточка бронирования: объект выбирается по первичному ключу из адреса."""
 
     model = Booking
@@ -253,8 +265,10 @@ class BookingDetailView(DataMixin, DetailView):
     title_page = "Бронирование"
 
     def get_queryset(self):
-        """Бронирование вместе с фестивалем, организатором и площадкой одним запросом."""
-        return Booking.objects.select_related("festival__organizer", "venue")
+        """Своё бронирование вместе с фестивалем, организатором и площадкой одним запросом."""
+        return Booking.objects.filter(user=self.request.user).select_related(
+            "festival__organizer", "venue"
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

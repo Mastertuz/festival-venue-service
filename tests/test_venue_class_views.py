@@ -13,6 +13,7 @@ from django.views.generic import CreateView, DetailView, UpdateView
 from PIL import Image
 
 import venues.views as venue_views
+from conftest import default_owner
 from bookings.models import Booking
 from festivals.models import Festival, Organizer
 from venue_service.utils import DataMixin
@@ -77,7 +78,7 @@ def test_detail_shows_venue_by_slug_with_dynamic_title_and_context(venue):
         expected_attendees=10,
         organizer=organizer,
     )
-    Booking.objects.create(festival=festival, venue=venue)
+    Booking.objects.create(user=default_owner(), festival=festival, venue=venue)
     response = Client().get(venue.get_absolute_url())
     assert response.status_code == 200
     assert response.context["venue"] == venue

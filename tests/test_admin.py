@@ -8,6 +8,7 @@ from django.contrib import admin
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from conftest import default_owner
 from bookings.admin import BookingAdmin
 from bookings.models import Booking
 from festivals.admin import FestivalAdmin, OrganizerAdmin
@@ -35,7 +36,7 @@ def many_bookings(orm_data):
             organizer=orm_data["organizer"],
         )
         venue = orm_data["park"] if index % 2 else orm_data["arena"]
-        Booking.objects.create(festival=festival, venue=venue)
+        Booking.objects.create(user=default_owner(), festival=festival, venue=venue)
     return orm_data
 
 
@@ -81,9 +82,12 @@ def test_booking_admin_settings():
         "festival__name",
         "venue__name",
         "festival__organizer__name",
+        "user__username",
+        "user__name",
     )
+    assert "user" in booking_admin.list_display and "user" in booking_admin.autocomplete_fields
     assert "status" in booking_admin.list_filter and "festival__date" in booking_admin.list_filter
-    assert booking_admin.list_select_related == ("festival", "venue")
+    assert booking_admin.list_select_related == ("festival", "venue", "user")
     assert booking_admin.date_hierarchy == "festival__date"
     assert set(booking_admin.actions) == {
         "cancel_bookings",
@@ -232,7 +236,9 @@ def test_booking_changelist_query_count_does_not_depend_on_row_count(admin_clien
     festival = orm_data["festival"]
     for index in range(6):
         extra = Venue.objects.create(name=f"Площадка {index}", capacity=100 + index)
-        Booking.objects.create(festival=festival, venue=extra, status=Booking.Status.COMPLETED)
+        Booking.objects.create(
+            user=default_owner(), festival=festival, venue=extra, status=Booking.Status.COMPLETED
+        )
     with CaptureQueriesContext(connection) as large:
         admin_client.get("/admin/bookings/booking/")
     assert len(large) == len(small)
@@ -336,6 +342,7 @@ def test_booking_add_form_accepts_booking_on_free_date(admin_client, orm_data):
     data = {
         "festival": str(free_festival.pk),
         "venue": str(orm_data["park"].pk),
+        "user": str(default_owner().pk),
         "status": "active",
     }
     response = admin_client.post("/admin/bookings/booking/add/", data)
@@ -386,7 +393,10 @@ def test_restore_action_returns_booking_to_active_when_venue_is_free(admin_clien
 def test_restore_action_does_not_break_business_rule(admin_client, orm_data):
     # Площадка «Городской парк» уже занята активным бронированием на эту дату.
     duplicate = Booking.objects.create(
-        festival=orm_data["festival"], venue=orm_data["park"], status=Booking.Status.CANCELLED
+        user=default_owner(),
+        festival=orm_data["festival"],
+        venue=orm_data["park"],
+        status=Booking.Status.CANCELLED,
     )
     response = run_action(admin_client, "restore_bookings", [duplicate])
     duplicate.refresh_from_db()

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pytest
 from django.test import Client
 
+from conftest import default_owner
 from bookings.models import Booking
 from festivals.models import Festival
 from venues.models import Venue
@@ -95,7 +96,7 @@ def test_second_active_booking_on_other_day_does_not_block(orm_data, squash):
         expected_attendees=10,
         organizer=orm_data["organizer"],
     )
-    Booking.objects.create(festival=festival, venue=orm_data["arena"])
+    Booking.objects.create(user=default_owner(), festival=festival, venue=orm_data["arena"])
     today = squash(Client().get("/venues/available/", {"date": date.today().isoformat()}))
     other = squash(Client().get("/venues/available/", {"date": other_day()}))
     assert "Арена &lt;b&gt;" in today

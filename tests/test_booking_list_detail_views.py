@@ -5,10 +5,11 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from django.test import Client
+from django.test import RequestFactory
 from django.views.generic import DetailView, ListView
 
 import bookings.views as booking_views
+from conftest import default_owner, owner_client
 from bookings.models import Booking
 from bookings.views import BookingDetailView, BookingListView
 from festivals.models import Festival, Organizer
@@ -37,7 +38,9 @@ def seven(db):
             expected_attendees=10,
             organizer=organizer,
         )
-        bookings.append(Booking.objects.create(festival=festival, venue=venue))
+        bookings.append(
+            Booking.objects.create(user=default_owner(), festival=festival, venue=venue)
+        )
     return {"venue": venue, "organizer": organizer, "bookings": bookings}
 
 
@@ -80,7 +83,7 @@ def test_list_route_uses_the_class_based_view():
 
 
 def test_list_context_has_listview_pagination_variables(seven):
-    response = Client().get("/bookings/")
+    response = owner_client().get("/bookings/")
     context = response.context
     assert response.status_code == 200
     assert len(context["bookings"]) == 5
@@ -91,7 +94,7 @@ def test_list_context_has_listview_pagination_variables(seven):
 
 
 def test_second_page_has_the_rest_and_navigation_marks_it(seven):
-    response = Client().get("/bookings/", {"page": 2})
+    response = owner_client().get("/bookings/", {"page": 2})
     assert [row["festival_name"] for row in response.context["bookings"]] == [
         "Фестиваль 5",
         "Фестиваль 6",
@@ -100,23 +103,23 @@ def test_second_page_has_the_rest_and_navigation_marks_it(seven):
 
 
 def test_navigation_is_hidden_when_one_page_is_enough(db, orm_data):
-    response = Client().get("/bookings/")
+    response = owner_client().get("/bookings/")
     assert response.context["is_paginated"] is False
     assert "Навигация по страницам" not in response.content.decode()
 
 
 def test_pagination_links_keep_filters_with_querystring_tag(seven):
     params = {"venue": seven["venue"].pk, "sort": "festival", "dir": "desc"}
-    html = Client().get("/bookings/", params).content.decode()
+    html = owner_client().get("/bookings/", params).content.decode()
     link = next(line for line in html.splitlines() if "page=2" in line)
     assert "venue=" in link and "sort=festival" in link and "dir=desc" in link
     assert "{% querystring" in Path("bookings/templates/bookings/booking_list.html").read_text()
 
 
 def test_nonexistent_page_gives_404_and_empty_filter_result_is_not_404(seven):
-    assert Client().get("/bookings/", {"page": 3}).status_code == 404
+    assert owner_client().get("/bookings/", {"page": 3}).status_code == 404
     # allow_empty = True: фильтр без результатов открывается и показывает сообщение
-    response = Client().get("/bookings/", {"q": "нет такого"})
+    response = owner_client().get("/bookings/", {"q": "нет такого"})
     assert response.status_code == 200
     assert "Бронирования не найдены." in squashed(response)
     assert response.context["total_count"] == 0
@@ -126,7 +129,7 @@ def test_nonexistent_page_gives_404_and_empty_filter_result_is_not_404(seven):
 
 
 def test_static_context_title_and_description(seven):
-    response = Client().get("/bookings/")
+    response = owner_client().get("/bookings/")
     html = squashed(response)
     assert response.context["title"] == "Бронирования"
     assert response.context["page_description"] == "Просмотр, поиск и фильтрация бронирований"
@@ -136,7 +139,7 @@ def test_static_context_title_and_description(seven):
 
 
 def test_dynamic_total_counts_all_rows_matching_filters_not_only_the_page(seven):
-    client = Client()
+    client = owner_client()
     assert client.get("/bookings/").context["total_count"] == 7
     assert client.get("/bookings/", {"page": 2}).context["total_count"] == 7
     assert client.get("/bookings/", {"date": DAY.isoformat()}).context["total_count"] == 1
@@ -145,12 +148,14 @@ def test_dynamic_total_counts_all_rows_matching_filters_not_only_the_page(seven)
 
 def test_dynamic_total_does_not_add_a_query(seven, django_assert_num_queries):
     # count и выборка страницы, списки площадок и организаторов в форме, счётчик процессора
-    with django_assert_num_queries(5):
-        Client().get("/bookings/")
+    client = owner_client()
+    # Ещё два запроса — сессия и вошедший пользователь.
+    with django_assert_num_queries(7):
+        client.get("/bookings/")
 
 
 def test_filter_state_is_exposed_in_context(seven):
-    response = Client().get("/bookings/", {"sort": "venue", "dir": "desc", "active": "on"})
+    response = owner_client().get("/bookings/", {"sort": "venue", "dir": "desc", "active": "on"})
     assert response.context["sort"] == "venue"
     assert response.context["descending"] is True
     assert response.context["only_active"] is True
@@ -159,7 +164,7 @@ def test_filter_state_is_exposed_in_context(seven):
 
 
 def test_invalid_filter_shows_error_and_does_not_filter(seven):
-    response = Client().get("/bookings/", {"date": "не_дата"})
+    response = owner_client().get("/bookings/", {"date": "не_дата"})
     assert response.context["error"] == "Проверьте введённые значения фильтров."
     assert response.context["total_count"] == 7
 
@@ -186,7 +191,7 @@ def test_detail_route_uses_the_class_based_view():
 
 def test_detail_page_shows_booking_with_related_objects(seven):
     booking = seven["bookings"][0]
-    response = Client().get(f"/bookings/{booking.pk}/")
+    response = owner_client().get(f"/bookings/{booking.pk}/")
     html = squashed(response)
     assert response.status_code == 200
     assert response.context["booking"] == booking
@@ -196,7 +201,7 @@ def test_detail_page_shows_booking_with_related_objects(seven):
 
 def test_detail_title_is_built_dynamically_with_booking_number(seven):
     booking = seven["bookings"][3]
-    response = Client().get(f"/bookings/{booking.pk}/")
+    response = owner_client().get(f"/bookings/{booking.pk}/")
     assert response.context["title"] == f"Бронирование №{booking.pk}"
     assert f"<title>Бронирование №{booking.pk} – Festival Venue Service</title>" in squashed(
         response
@@ -209,6 +214,8 @@ def test_detail_loads_related_objects_in_one_query(seven):
     from django.test.utils import CaptureQueriesContext
 
     view = BookingDetailView()
+    view.request = RequestFactory().get(f"/bookings/{booking.pk}/")
+    view.request.user = default_owner()
     with CaptureQueriesContext(connection) as queries:
         obj = view.get_queryset().get(pk=booking.pk)
         obj.festival.organizer.name
@@ -217,4 +224,4 @@ def test_detail_loads_related_objects_in_one_query(seven):
 
 
 def test_detail_of_missing_booking_gives_404(seven):
-    assert Client().get("/bookings/999999/").status_code == 404
+    assert owner_client().get("/bookings/999999/").status_code == 404

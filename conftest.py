@@ -10,6 +10,25 @@ from festivals.models import Festival, Organizer
 from venues.models import Venue
 
 
+def default_owner():
+    """Владелец тестовых бронирований по умолчанию (одна и та же запись в пределах теста)."""
+    from django.contrib.auth import get_user_model
+
+    owner, _ = get_user_model().objects.get_or_create(
+        username="owner", defaults={"name": "Владелец", "email": "owner@example.test"}
+    )
+    return owner
+
+
+def owner_client(**kwargs):
+    """Тестовый клиент, вошедший под владельцем тестовых бронирований."""
+    from django.test import Client
+
+    client = Client(**kwargs)
+    client.force_login(default_owner())
+    return client
+
+
 @pytest.fixture
 def db_path(tmp_path, monkeypatch):
     """Путь к временной базе SQLite: подменяет db.database.DB_PATH на время теста."""
@@ -44,9 +63,9 @@ def orm_data(db):
         expected_attendees=4500,
         organizer=organizer,
     )
-    active = Booking.objects.create(festival=festival, venue=park)
+    active = Booking.objects.create(user=default_owner(), festival=festival, venue=park)
     cancelled = Booking.objects.create(
-        festival=festival, venue=arena, status=Booking.Status.CANCELLED
+        user=default_owner(), festival=festival, venue=arena, status=Booking.Status.CANCELLED
     )
     return {
         "organizer": organizer,

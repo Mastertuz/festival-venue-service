@@ -24,6 +24,7 @@ sys.path.insert(0, str(BASE_DIR))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "venue_service.settings")
 django.setup()
 
+from django.contrib.auth import get_user_model  # noqa: E402
 from django.db import transaction  # noqa: E402
 
 from bookings.models import Booking  # noqa: E402
@@ -39,6 +40,20 @@ FESTIVALS_SQL = """
     ORDER BY id
 """
 BOOKINGS_SQL = "SELECT id, festival_id, venue_id, is_cancelled FROM bookings ORDER BY id"
+
+# В исходной базе нет пользователей, а у бронирования в Django есть обязательный владелец.
+IMPORT_USERNAME = "legacy_owner"
+
+
+def import_owner():
+    """Служебный владелец перенесённых бронирований: войти под этой записью нельзя."""
+    User = get_user_model()
+    owner = User.objects.filter(username=IMPORT_USERNAME).first()
+    if owner is None:
+        owner = User(username=IMPORT_USERNAME, name="Архивный владелец", is_active=False)
+        owner.set_unusable_password()
+        owner.save()
+    return owner
 
 
 def transfer(source_path=None):
@@ -76,16 +91,20 @@ def transfer(source_path=None):
                 },
             )
         for row in bookings:
+            values = {
+                "festival_id": row["festival_id"],
+                "venue_id": row["venue_id"],
+                # В исходной базе признак отмены 0/1, в моделях Django — статус.
+                "status": (
+                    Booking.Status.CANCELLED if row["is_cancelled"] else Booking.Status.ACTIVE
+                ),
+            }
+            # Владелец назначается только новой записи: повторный перенос не меняет его.
             Booking.objects.update_or_create(
                 pk=row["id"],
-                defaults={
-                    "festival_id": row["festival_id"],
-                    "venue_id": row["venue_id"],
-                    # В исходной базе признак отмены 0/1, в моделях Django — статус.
-                    "status": (
-                        Booking.Status.CANCELLED if row["is_cancelled"] else Booking.Status.ACTIVE
-                    ),
-                },
+                defaults=values,
+                # Функция import_owner вызывается только при создании записи.
+                create_defaults={**values, "user": import_owner},
             )
 
     return {

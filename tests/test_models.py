@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
+from conftest import default_owner
 from bookings.models import Booking
 from festivals.models import Festival, Organizer
 from venues.models import Venue
@@ -60,7 +61,9 @@ def test_check_constraints_reject_invalid_values(db):
 
 
 def test_booking_is_active_by_default(orm_data):
-    booking = Booking.objects.create(festival=orm_data["festival"], venue=orm_data["arena"])
+    booking = Booking.objects.create(
+        user=default_owner(), festival=orm_data["festival"], venue=orm_data["arena"]
+    )
     assert booking.status == Booking.Status.ACTIVE
 
 

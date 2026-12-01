@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -55,6 +56,16 @@ class Booking(models.Model):
         on_delete=models.PROTECT,
         related_name="bookings",
         verbose_name="Площадка",
+    )
+
+    # Владелец — пользователь, создавший бронирование: user.bookings.all() — его записи.
+    # Ссылка через настройку AUTH_USER_MODEL не привязывает модель к конкретному классу.
+    # PROTECT: пользователя с бронированиями нельзя удалить — история сохраняется.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+        verbose_name="Пользователь",
     )
 
     # Статус бронирования: активное, отменённое или завершённое.

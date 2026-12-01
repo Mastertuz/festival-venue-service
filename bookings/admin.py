@@ -13,6 +13,7 @@ class BookingAdmin(admin.ModelAdmin):
         "venue",
         "venue_capacity",
         "festival_date",
+        "user",
         "status",
     )
     list_display_links = ("id",)
@@ -22,8 +23,10 @@ class BookingAdmin(admin.ModelAdmin):
         "festival__name",
         "venue__name",
         "festival__organizer__name",
+        "user__username",
+        "user__name",
     )
-    list_filter = ("status", "festival__date", "venue")
+    list_filter = ("status", "festival__date", "venue", "user")
     date_hierarchy = "festival__date"
     ordering = ("festival__date", "pk")
     list_per_page = 20
@@ -33,10 +36,10 @@ class BookingAdmin(admin.ModelAdmin):
 
     # Поиск связанного объекта прямо в поле формы
     # (в FestivalAdmin и VenueAdmin настроен search_fields).
-    autocomplete_fields = ("festival", "venue")
+    autocomplete_fields = ("festival", "venue", "user")
 
     # Один запрос с JOIN вместо отдельного запроса на фестиваль и площадку каждой строки списка.
-    list_select_related = ("festival", "venue")
+    list_select_related = ("festival", "venue", "user")
 
     actions = ("cancel_bookings", "complete_bookings", "restore_bookings")
 

@@ -9,6 +9,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import resolve, reverse
 
+from conftest import owner_client
 from venues.models import LARGE_VENUE_CAPACITY, Venue
 
 pytestmark = pytest.mark.django_db
@@ -91,7 +92,9 @@ def test_list_cards_link_to_slug_addresses(orm_data):
 
 
 def test_booking_page_links_to_venue_by_slug(orm_data):
-    html = " ".join(Client().get("/bookings/%d/" % orm_data["active"].pk).content.decode().split())
+    html = " ".join(
+        owner_client().get("/bookings/%d/" % orm_data["active"].pk).content.decode().split()
+    )
     assert 'href="%s"' % orm_data["park"].get_absolute_url() in html
 
 
@@ -156,7 +159,7 @@ def test_context_processor_is_registered_in_settings():
 
 @pytest.mark.parametrize("url", ["/", "/venues/", "/bookings/", "/bookings/statistics/"])
 def test_site_name_and_venues_count_are_available_on_pages(orm_data, url):
-    response = Client().get(url)
+    response = owner_client().get(url)
     assert response.context["site_name"] == "Festival Venue Service"
     assert response.context["venues_count"] == 2
 

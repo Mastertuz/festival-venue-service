@@ -3,6 +3,7 @@ import sqlite3
 from datetime import date
 
 import pytest
+from django.contrib.auth import get_user_model
 
 import db.import_sqlite_to_orm as transfer_module
 from bookings.models import Booking
@@ -168,3 +169,16 @@ def test_project_data_is_transferred_with_relations():
     assert Booking.objects.get(pk=6).status == Booking.Status.CANCELLED
     assert Venue.objects.get(pk=1).bookings.active().count() == 3
     assert Venue.objects.get(name="Летняя эстрада").bookings.count() == 0
+
+
+def test_transferred_bookings_get_technical_owner_and_keep_assigned_one(source):
+    """ПР14: у бронирования обязательный владелец; повторный перенос его не меняет."""
+    transfer(source)
+    owner = Booking.objects.get(pk=40).user
+    assert owner.username == "legacy_owner"
+    assert not owner.is_active and not owner.has_usable_password()
+    real_owner = get_user_model().objects.create_user("anna", name="Анна")
+    Booking.objects.filter(pk=40).update(user=real_owner)
+    transfer(source)
+    assert Booking.objects.get(pk=40).user == real_owner
+    assert Booking.objects.get(pk=41).user == owner

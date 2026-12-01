@@ -5,9 +5,9 @@ from datetime import timedelta
 import pytest
 from django import forms
 from django.db import IntegrityError
-from django.test import Client
 from django.utils import timezone
 
+from conftest import default_owner, owner_client
 from bookings.forms import BookingForm
 from bookings.models import Booking
 from festivals.models import Festival, Organizer
@@ -51,7 +51,7 @@ def data(db):
 
 
 def post(**fields):
-    return Client().post(URL, fields)
+    return owner_client().post(URL, fields)
 
 
 def form_data(festival, venue):
@@ -99,7 +99,7 @@ def test_festival_choices_are_ordered_by_date(data):
 
 
 def test_get_shows_empty_form_with_csrf_token_and_two_fields(data):
-    response = Client().get(URL)
+    response = owner_client().get(URL)
     html = squashed(response)
     assert response.status_code == 200
     assert "bookings/booking_form.html" in [t.name for t in response.templates]
@@ -113,13 +113,13 @@ def test_get_shows_empty_form_with_csrf_token_and_two_fields(data):
 
 
 def test_get_preselects_nearest_upcoming_festival(data):
-    response = Client().get(URL)
+    response = owner_client().get(URL)
     assert response.context["form"].initial["festival"] == data["today"]
     assert f'<option value="{data["today"].pk}" selected>' in squashed(response)
 
 
 def test_get_without_festivals_shows_form_without_initial_value(db):
-    response = Client().get(URL)
+    response = owner_client().get(URL)
     assert response.status_code == 200
     assert response.context["form"].initial["festival"] is None
 
@@ -128,7 +128,7 @@ def test_form_is_available_by_named_url_and_linked_from_the_list(data):
     from django.urls import reverse
 
     assert reverse("bookings:create") == URL
-    assert URL in squashed(Client().get("/bookings/"))
+    assert URL in squashed(owner_client().get("/bookings/"))
 
 
 # --- POST: успешное создание -------------------------------------------------
@@ -146,7 +146,7 @@ def test_valid_post_creates_active_booking_and_redirects_to_list(data):
 
 
 def test_success_message_is_shown_once_after_redirect(data):
-    client = Client()
+    client = owner_client()
     response = client.post(URL, form_data(data["future"], data["park"]), follow=True)
     assert "Бронирование создано." in squashed(response)
     assert "Бронирование создано." not in squashed(client.get("/bookings/"))
@@ -154,7 +154,7 @@ def test_success_message_is_shown_once_after_redirect(data):
 
 def test_new_booking_appears_in_the_list(data):
     post(**form_data(data["future"], data["park"]))
-    response = Client().get("/bookings/")
+    response = owner_client().get("/bookings/")
     assert response.context["total_count"] == 1
     assert "Будущий → Парк" in squashed(response)
 
@@ -217,7 +217,7 @@ def test_past_date_error_is_a_field_error_not_a_general_error(data):
 
 
 def test_busy_venue_is_rejected_with_general_error(data):
-    Booking.objects.create(festival=data["future"], venue=data["park"])
+    Booking.objects.create(user=default_owner(), festival=data["future"], venue=data["park"])
     other = Festival.objects.create(
         name="В тот же день",
         date=data["future"].date,
@@ -234,7 +234,7 @@ def test_busy_venue_is_rejected_with_general_error(data):
 
 
 def test_same_venue_on_other_date_and_other_venue_on_same_date_are_allowed(data):
-    Booking.objects.create(festival=data["future"], venue=data["park"])
+    Booking.objects.create(user=default_owner(), festival=data["future"], venue=data["park"])
     assert post(**form_data(data["second"], data["park"])).status_code == 302
     assert post(**form_data(data["future"], data["arena"])).status_code == 302
     assert Booking.objects.active().count() == 3
@@ -242,14 +242,18 @@ def test_same_venue_on_other_date_and_other_venue_on_same_date_are_allowed(data)
 
 @pytest.mark.parametrize("status", [Booking.Status.CANCELLED, Booking.Status.COMPLETED])
 def test_cancelled_and_completed_bookings_do_not_block_the_venue(data, status):
-    Booking.objects.create(festival=data["future"], venue=data["park"], status=status)
+    Booking.objects.create(
+        user=default_owner(), festival=data["future"], venue=data["park"], status=status
+    )
     response = post(**form_data(data["future"], data["park"]))
     assert response.status_code == 302
     assert Booking.objects.active().count() == 1
 
 
 def test_booking_blocks_venue_until_it_is_cancelled(data):
-    first = Booking.objects.create(festival=data["future"], venue=data["park"])
+    first = Booking.objects.create(
+        user=default_owner(), festival=data["future"], venue=data["park"]
+    )
     assert post(**form_data(data["future"], data["park"])).status_code == 200
     first.cancel()
     assert post(**form_data(data["future"], data["park"])).status_code == 302
@@ -262,7 +266,7 @@ def test_booking_blocks_venue_until_it_is_cancelled(data):
 def test_database_conflict_is_shown_as_form_error_not_as_server_error(data, monkeypatch):
     # Имитация гонки: проверка в Booking.clean() ещё не видит чужую запись,
     # а триггер базы данных отклоняет вставку при сохранении.
-    Booking.objects.create(festival=data["future"], venue=data["park"])
+    Booking.objects.create(user=default_owner(), festival=data["future"], venue=data["park"])
     monkeypatch.setattr(Booking, "clean", lambda self: None)
     other = Festival.objects.create(
         name="В тот же день",
@@ -289,14 +293,14 @@ def test_unrelated_integrity_error_is_not_hidden(data, monkeypatch):
 
 
 def test_post_without_csrf_token_is_forbidden(data):
-    client = Client(enforce_csrf_checks=True)
+    client = owner_client(enforce_csrf_checks=True)
     response = client.post(URL, form_data(data["future"], data["park"]))
     assert response.status_code == 403
     assert Booking.objects.count() == 0
 
 
 def test_post_with_csrf_token_is_accepted(data):
-    client = Client(enforce_csrf_checks=True)
+    client = owner_client(enforce_csrf_checks=True)
     token = client.get(URL).cookies["csrftoken"].value
     response = client.post(
         URL, {**form_data(data["future"], data["park"]), "csrfmiddlewaretoken": token}
@@ -307,5 +311,5 @@ def test_post_with_csrf_token_is_accepted(data):
 
 def test_failed_post_does_not_change_other_pages(data):
     post(**form_data(data["past"], data["park"]))
-    assert Client().get("/bookings/").status_code == 200
-    assert Client().get("/bookings/statistics/").status_code == 200
+    assert owner_client().get("/bookings/").status_code == 200
+    assert owner_client().get("/bookings/statistics/").status_code == 200

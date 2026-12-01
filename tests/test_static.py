@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from conftest import owner_client
 from django.contrib.staticfiles import finders
 from django.test import Client
 
@@ -51,11 +52,11 @@ def test_all_pages_inherit_static_files_from_base_template(orm_data):
         "/bookings/1/",
         "/bookings/statistics/",
     ):
-        html = Client().get(url).content.decode()
+        html = owner_client().get(url).content.decode()
         assert "/static/homepage/css/style.css" in html, url
         assert "/static/homepage/js/main.js" in html, url
 
 
 def test_cards_and_statuses_use_custom_classes(orm_data):
     assert "venue-card" in Client().get("/venues/").content.decode()
-    assert "booking-status" in Client().get("/bookings/").content.decode()
+    assert "booking-status" in owner_client().get("/bookings/").content.decode()

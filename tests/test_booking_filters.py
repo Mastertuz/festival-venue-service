@@ -1,8 +1,8 @@
 from datetime import date, timedelta
 
 import pytest
-from django.test import Client
 
+from conftest import default_owner, owner_client
 from bookings.models import Booking
 from festivals.models import Festival, Organizer
 from venues.models import Venue
@@ -39,6 +39,7 @@ def many(db):
             organizer=organizer,
         )
         bookings[name] = Booking.objects.create(
+            user=default_owner(),
             festival=festival,
             venue=venue,
             status=Booking.Status.CANCELLED if cancelled else Booking.Status.ACTIVE,
@@ -54,7 +55,7 @@ def many(db):
 
 
 def get(params=None):
-    return Client().get("/bookings/", params or {})
+    return owner_client().get("/bookings/", params or {})
 
 
 def festival_names(response):
@@ -263,7 +264,7 @@ def test_ties_are_broken_by_identifier(many):
     same_day = Festival.objects.create(
         name="В тот же день", date=DAY, expected_attendees=10, organizer=many["art"]
     )
-    extra = Booking.objects.create(festival=same_day, venue=many["hall"])
+    extra = Booking.objects.create(user=default_owner(), festival=same_day, venue=many["hall"])
     ids = [row["id"] for row in get().context["bookings"] if row["booking_date"] == DAY]
     assert ids == sorted(ids) and extra.pk in ids
 
@@ -283,6 +284,7 @@ def test_changing_one_parameter_changes_result(many):
 
 
 def test_query_count_does_not_depend_on_number_of_bookings(many, django_assert_num_queries):
-    # 4 запроса страницы и count() контекстного процессора site_context.
-    with django_assert_num_queries(5):
-        get({"sort": "organizer"})
+    # 4 запроса страницы, count() контекстного процессора site_context, сессия и пользователь.
+    client = owner_client()
+    with django_assert_num_queries(7):
+        client.get("/bookings/", {"sort": "organizer"})

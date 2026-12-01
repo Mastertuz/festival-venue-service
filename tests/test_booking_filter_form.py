@@ -3,8 +3,8 @@
 from datetime import date
 
 import pytest
-from django.test import Client
 
+from conftest import owner_client
 from bookings.forms import DIRECTION_CHOICES, SORT_CHOICES, BookingFilterForm
 from bookings.views import DEFAULT_SORT, SORT_FIELDS
 
@@ -16,7 +16,7 @@ def squashed(response):
 
 
 def get(params=None):
-    return Client().get("/bookings/", params or {})
+    return owner_client().get("/bookings/", params or {})
 
 
 # --- устройство формы --------------------------------------------------------

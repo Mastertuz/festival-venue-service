@@ -66,6 +66,9 @@ def test_admin_can_create_user_and_change_name(admin_client):
             "password2": PASSWORD,
             "name": "Борис",
             "email": "boris@example.test",
+            # Служебные поля встроенной таблицы «Бронирования пользователя».
+            "bookings-TOTAL_FORMS": "0",
+            "bookings-INITIAL_FORMS": "0",
         },
     )
     assert response.status_code == 302

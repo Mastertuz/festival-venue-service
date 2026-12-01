@@ -4,6 +4,7 @@ import pytest
 from django.template.loader import render_to_string
 from django.test import Client
 
+from conftest import default_owner, owner_client
 from bookings.models import Booking
 from festivals.models import Festival
 from venues.models import Venue
@@ -72,7 +73,7 @@ def test_venue_detail_has_link_back_to_list(orm_data, squash):
 
 
 def test_venue_detail_shows_upcoming_bookings_via_reverse_relation(orm_data, squash):
-    html = squash(Client().get(orm_data["park"].get_absolute_url()))
+    html = squash(owner_client().get(orm_data["park"].get_absolute_url()))
     assert "Ближайшие бронирования" in html
     assert "Фестиваль уличной музыки" in html
     assert 'href="/bookings/%d/"' % orm_data["active"].pk in html
@@ -90,7 +91,7 @@ def test_past_bookings_are_not_listed_as_upcoming(orm_data, squash):
         expected_attendees=100,
         organizer=orm_data["organizer"],
     )
-    Booking.objects.create(festival=past, venue=orm_data["arena"])
+    Booking.objects.create(user=default_owner(), festival=past, venue=orm_data["arena"])
     html = squash(Client().get(orm_data["arena"].get_absolute_url()))
     assert "Прошлогодний" not in html
 

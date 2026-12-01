@@ -40,9 +40,14 @@
             <ul class="list-group mb-3">
                 {% for booking in upcoming_bookings %}
                     <li class="list-group-item d-flex justify-content-between">
-                        <a href="{% url 'bookings:detail' booking.pk %}">
-                            {{ booking.festival.name }}
-                        </a>
+                        {# Карточка доступна владельцу, остальным показывается только название. #}
+                        {% if booking.user_id == user.pk %}
+                            <a href="{% url 'bookings:detail' booking.pk %}">
+                                {{ booking.festival.name }}
+                            </a>
+                        {% else %}
+                            <span>{{ booking.festival.name }}</span>
+                        {% endif %}
                         <span>{{ booking.festival.date|date:"d.m.Y" }}</span>
                     </li>
                 {% empty %}
