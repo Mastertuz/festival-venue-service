@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.test import Client
+from django.urls import reverse
 
 from conftest import default_owner, owner_client
 from bookings.models import Booking
@@ -129,3 +130,50 @@ def test_statistics_is_in_navigation(orm_data, squash):
 def test_statistics_route_is_not_taken_for_booking_id(orm_data):
     assert Client().get("/bookings/statistics/").status_code == 200
     assert owner_client().get("/bookings/%d/" % orm_data["active"].pk).status_code == 200
+
+
+# --- ПР15: страница статистики на общих фикстурах -----------------------------------------------
+
+
+@pytest.fixture
+def bookings_of_all_statuses(booking, cancelled_booking, completed_booking, another_booking):
+    """Бронирования четырёх записей: две активные (у разных пользователей), отменённая и
+    завершённая."""
+    return [booking, cancelled_booking, completed_booking, another_booking]
+
+
+def test_statistics_opens_for_authenticated_user(authenticated_client, bookings_of_all_statuses):
+    response = authenticated_client.get(reverse("bookings:statistics"))
+    assert response.status_code == 200
+    assert "bookings/statistics.html" in template_names(response)
+
+
+def test_statistics_is_public_for_anonymous_user(client, bookings_of_all_statuses):
+    """Статистика — сводные числа без персональных данных, вход для неё не нужен."""
+    assert client.get(reverse("bookings:statistics")).status_code == 200
+
+
+def test_statistics_counts_each_status(authenticated_client, bookings_of_all_statuses):
+    counts = authenticated_client.get(reverse("bookings:statistics")).context["status_counts"]
+    assert counts == {
+        "total_bookings": 4,
+        "active_bookings": 2,
+        "cancelled_bookings": 1,
+        "completed_bookings": 1,
+    }
+
+
+def test_statistics_by_venue_counts_only_active_bookings(
+    authenticated_client, bookings_of_all_statuses, venue, another_venue
+):
+    rows = {
+        row["venue_name"]: row["bookings_count"]
+        for row in authenticated_client.get(reverse("bookings:statistics")).context["by_venue"]
+    }
+    assert rows == {venue.name: 1, another_venue.name: 1}
+
+
+def test_statistics_counts_all_users_bookings(another_client, bookings_of_all_statuses):
+    """Сводка общая: пользователь видит и свои, и чужие бронирования в числах."""
+    context = another_client.get(reverse("bookings:statistics")).context
+    assert context["active_bookings_count"] == 2
