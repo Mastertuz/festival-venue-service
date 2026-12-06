@@ -1123,6 +1123,7 @@ festival-venue-service/
 │
 ├── README.md
 ├── requirements.txt
+├── pytest.ini
 ├── setup.cfg
 ├── pyproject.toml
 ├── conftest.py
@@ -1139,6 +1140,13 @@ festival-venue-service/
 │   ├── search.py
 │   ├── utils.py
 │   ├── secrets.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_admin.py
+│   │   ├── test_data_mixin.py
+│   │   ├── test_orm_models.py
+│   │   ├── test_secret_key.py
+│   │   └── test_urls.py
 │   ├── asgi.py
 │   └── wsgi.py
 │
@@ -1153,6 +1161,17 @@ festival-venue-service/
 │   │       └── setup_roles.py
 │   ├── migrations/
 │   ├── models.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_forms.py
+│   │   ├── test_login_logout.py
+│   │   ├── test_models.py
+│   │   ├── test_passwords.py
+│   │   ├── test_profile.py
+│   │   ├── test_registration.py
+│   │   ├── test_roles.py
+│   │   ├── test_urls.py
+│   │   └── test_views.py
 │   ├── urls.py
 │   └── views.py
 │
@@ -1175,7 +1194,13 @@ festival-venue-service/
 │   │   └── homepage/
 │   │       ├── 404.html
 │   │       └── index.html
-│   ├── tests.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_404.py
+│   │   ├── test_homepage.py
+│   │   ├── test_static.py
+│   │   ├── test_urls.py
+│   │   └── test_views.py
 │   ├── urls.py
 │   └── views.py
 │
@@ -1201,7 +1226,16 @@ festival-venue-service/
 │   │       ├── venue_detail.html
 │   │       ├── venue_form.html
 │   │       └── venue_list.html
-│   ├── tests.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_free_venues.py
+│   │   ├── test_models.py
+│   │   ├── test_urls.py
+│   │   ├── test_venue_class_views.py
+│   │   ├── test_venue_image.py
+│   │   ├── test_venue_pages.py
+│   │   ├── test_venue_slug.py
+│   │   └── test_views.py
 │   ├── urls.py
 │   ├── validators.py
 │   └── views.py
@@ -1228,7 +1262,24 @@ festival-venue-service/
 │   │       ├── booking_form.html
 │   │       ├── booking_list.html
 │   │       └── statistics.html
-│   ├── tests.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_booking_access.py
+│   │   ├── test_booking_create.py
+│   │   ├── test_booking_db_constraint.py
+│   │   ├── test_booking_filter_form.py
+│   │   ├── test_booking_filters.py
+│   │   ├── test_booking_form_views.py
+│   │   ├── test_booking_list_detail_views.py
+│   │   ├── test_booking_pages.py
+│   │   ├── test_booking_statistics.py
+│   │   ├── test_booking_statuses.py
+│   │   ├── test_booking_update_cancel.py
+│   │   ├── test_forms.py
+│   │   ├── test_managers.py
+│   │   ├── test_models.py
+│   │   ├── test_urls.py
+│   │   └── test_views.py
 │   ├── urls.py
 │   └── views.py
 │
@@ -1239,7 +1290,9 @@ festival-venue-service/
 │   ├── migrations/
 │   │   └── 0001_initial.py
 │   ├── models.py
-│   ├── tests.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   └── test_models.py
 │   └── views.py
 │
 ├── templates/
@@ -1277,40 +1330,18 @@ festival-venue-service/
 ├── db.sqlite3            (база Django, не хранится в Git)
 ├── media/                (загруженные изображения, не хранится в Git)
 │
-└── tests/
-    ├── test_venues.py
-    ├── test_organizers.py
-    ├── test_festivals.py
-    ├── test_schedule.py
-    ├── test_storage.py
-    ├── test_urls.py
-    ├── test_404.py
-    ├── test_homepage.py
-    ├── test_venue_pages.py
-    ├── test_booking_pages.py
-    ├── test_static.py
-    ├── test_no_html_in_views.py
+└── tests/              (консольная версия и слой SQL, ПР1–ПР7)
     ├── test_db_schema.py
+    ├── test_festivals.py
     ├── test_import_json.py
-    ├── test_sql_queries.py
-    ├── test_free_venues.py
-    ├── test_statistics.py
     ├── test_no_fstring_sql.py
-    ├── test_models.py
+    ├── test_no_html_in_views.py
+    ├── test_organizers.py
+    ├── test_schedule.py
+    ├── test_sql_queries.py
+    ├── test_storage.py
     ├── test_transfer_to_orm.py
-    ├── test_booking_filters.py
-    ├── test_booking_statuses.py
-    ├── test_venue_slug.py
-    ├── test_booking_db_constraint.py
-    ├── test_admin.py
-    ├── test_booking_filter_form.py
-    ├── test_booking_create.py
-    ├── test_booking_update_cancel.py
-    ├── test_venue_image.py
-    ├── test_data_mixin.py
-    ├── test_booking_list_detail_views.py
-    ├── test_booking_form_views.py
-    └── test_venue_class_views.py
+    └── test_venues.py
 ```
 
 ## Назначение модулей
@@ -1432,27 +1463,20 @@ Django-приложение бронирований:
 * `input_date()` — безопасный ввод даты;
 * `describe_function()` — вывод сигнатуры и описания функции (интроспекция).
 
-### `tests/`
+### Тесты (`*/tests/`, `tests/`)
 
-Содержит автоматизированные тесты проекта: тесты классов и хранилища (ПР3), тесты моделей
-Django и переноса данных (`test_models.py`, `test_transfer_to_orm.py`), тесты ПР10
-(`test_booking_statuses.py` — статусы, менеджер и миграция данных, `test_venue_slug.py` —
-slug, `GeneratedField` и контекстный процессор, `test_admin.py` — административная панель, `test_booking_db_constraint.py` — триггеры
-базы данных)
-тесты ПР11 (`test_booking_filter_form.py` — форма фильтрации, `test_booking_create.py` —
-создание бронирования, `test_booking_update_cancel.py` — редактирование и отмена,
-`test_venue_image.py` — загрузка изображений), тесты ПР13 (`test_data_mixin.py` — примесь и
-главная страница, `test_booking_list_detail_views.py` — `ListView` и `DetailView`,
-`test_booking_form_views.py` — `CreateView` и `UpdateView`, `test_venue_class_views.py` —
-классы площадок) и тесты веб-слоя: `test_urls.py` (именованные маршруты), `test_404.py` (обработчик ошибки 404), `test_homepage.py`, `test_venue_pages.py`,
-`test_booking_pages.py`, `test_free_venues.py`, `test_statistics.py` (шаблоны, контекст,
-коды ответов, данные из ORM), `test_booking_filters.py` (поиск, фильтры, сортировка и
-пагинация списка бронирований), `test_static.py` (статические файлы),
-`test_no_html_in_views.py` (в view-функциях нет HTML); слоя базы данных: `test_db_schema.py`
-(таблицы, ключи, ограничения), `test_import_json.py` (перенос данных), `test_sql_queries.py`
-(файл запросов), `test_no_fstring_sql.py` (SQL без f-строк). Тесты работают через
-`pytest-django` на временной тестовой базе, которую создают миграции проекта; страницы
-проверяются через `django.test.Client`.
+С ПР15 тесты веб-части лежат в пакетах `tests/` своих приложений, а общие фикстуры — в
+корневом `conftest.py`. Подробности — в разделе «Тестирование».
+
+* `homepage/tests/`, `venues/tests/`, `festivals/tests/`, `bookings/tests/`, `users/tests/` —
+  тесты приложений: модели, менеджеры, формы, маршруты, представления, шаблоны;
+* `venue_service/tests/` — проверки всего проекта: админ-панель, модели ORM, примесь
+  `DataMixin`, именованные маршруты, секретный ключ;
+* `tests/` — консольная версия (ПР1–ПР3), слой SQL и перенос данных (ПР7, ПР9): классы и
+  хранилище, схема базы, запросы, импорт.
+
+Тесты работают через `pytest-django` на временной тестовой базе, которую создают миграции
+проекта; страницы проверяются через `django.test.Client`.
 
 ## Запуск приложения
 
@@ -1534,14 +1558,44 @@ python main.py
 
 ## Тестирование
 
-Для запуска автоматизированных тестов выполнить:
+Автоматизированные тесты написаны для `pytest` и `pytest-django`. Настройки — в `pytest.ini`:
+модуль настроек Django (`DJANGO_SETTINGS_MODULE`), шаблон имён файлов `test_*.py`, корень
+поиска `.` и параметры вывода (`-v --tb=short -ra`).
 
 ```bash
 pytest
 ```
 
-Настройки `pytest` (подробный вывод `-v`) заданы в `setup.cfg`. Тесты написаны для `pytest`:
-команда `python manage.py test` их не обнаруживает.
+Полезные варианты запуска:
+
+```bash
+pytest --collect-only -q               # только список найденных тестов
+pytest bookings/tests/                 # все тесты приложения
+pytest bookings/tests/test_forms.py    # один файл
+pytest bookings/tests/test_views.py::test_bookings_list_opens   # один тест
+pytest bookings/tests/test_views.py -k "foreign"                # отбор по имени
+pytest -x                              # остановиться на первой ошибке
+pytest --lf                            # повторить только упавшие
+pytest -s                              # показать вывод print()
+```
+
+Команда `python manage.py test` тесты проекта не обнаруживает: они написаны для `pytest`.
+
+### Общие фикстуры (`conftest.py`)
+
+| Фикстура | Что создаёт |
+|---|---|
+| `user`, `another_user` | двух пользователей (`create_user()`, пароль хранится хешем) |
+| `organizer`, `venue`, `another_venue` | организатора и две площадки |
+| `festival` | фестиваль на завтра: дата бронирования хранится у фестиваля |
+| `booking`, `cancelled_booking`, `completed_booking` | бронирования `user` со статусами «активно», «отменено», «завершено» |
+| `another_booking` | активное бронирование `another_user` на другой площадке |
+| `authenticated_client`, `another_client` | клиенты с выполненным входом `user` и `another_user` |
+
+Каждая фикстура создаёт записи заново в тестовой базе данных, которую `pytest-django`
+подготавливает для каждого теста (откат транзакции). Рабочая `db.sqlite3` не затрагивается,
+письма уходят в `mail.outbox`, а не в `sent_emails/`. От ПР9–ПР14 остались вспомогательные
+`default_owner()`, `owner_client()` и фикстура `orm_data`.
 
 Тесты проверяют:
 
@@ -1595,7 +1649,12 @@ pytest
   `CreateView` и `UpdateView` с проверкой даты, занятости площадки и CSRF;
 * пользователей (ПР14): модель и админ-панель, вход и выход, регистрацию, профиль, смену и
   восстановление пароля, письмо и токен, разграничение доступа между двумя пользователями,
-  назначение владельца, группы и разрешения, миграцию владельца, секретный ключ.
+  назначение владельца, группы и разрешения, миграцию владельца, секретный ключ;
+* набор ПР15 на общих фикстурах: модели и менеджеры бронирований (создание, связи, методы
+  `active()`, `cancelled()`, `completed()`, `for_date()`, параметризация по статусам), формы
+  (прошедшая дата, занятая площадка, отмена и завершение, редактирование записи),
+  маршруты и представления, статистику, регистрацию, вход, выход и профиль, доступ двух
+  пользователей (список, карточка, правка, отмена, методы запроса, повторная отмена).
 
 ## Проверка качества кода
 
@@ -1747,6 +1806,15 @@ git status
   `setup_roles`, контекстный процессор `navigation_context`;
 * `SECRET_KEY` вынесен из репозитория;
 * тесты: 683 проверки, `flake8` и `black` без замечаний.
+
+Реализовано (ПР15):
+
+* `pytest.ini`, тесты разложены по пакетам `tests/` приложений, общие фикстуры в
+  `conftest.py`;
+* новые тесты моделей, менеджеров, форм, маршрутов, представлений, пользовательской
+  подсистемы и разграничения доступа; ошибок в приложении они не выявили;
+* тесты: 905 проверок, не зависят друг от друга и от порядка запуска; `flake8` и `black` без
+  замечаний.
 
 JSON-файлы сохранены как исходные данные и хранилище консольной версии. Организаторы и
 фестивали создаются и изменяются через админ-панель: веб-форм для них пока нет.
