@@ -27,7 +27,7 @@ def cancel_url(booking):
     return reverse("bookings:cancel", kwargs={"booking_id": booking.pk})
 
 
-# --- список бронирований ------------------------------------------------------------------------
+# --- список бронирований ------------------------------------------------------------
 
 
 def test_bookings_list_opens(authenticated_client):
@@ -76,7 +76,7 @@ def test_list_is_empty_for_user_without_bookings(authenticated_client, another_b
     assert "Бронирования не найдены" in response.content.decode()
 
 
-# --- карточка бронирования -----------------------------------------------------------------------
+# --- карточка бронирования ----------------------------------------------------------
 
 
 def test_booking_detail_opens_for_owner(authenticated_client, booking):
@@ -101,7 +101,7 @@ def test_user_opens_own_booking_but_not_foreign_one(authenticated_client, bookin
     assert authenticated_client.get(detail_url(another_booking)).status_code == 404
 
 
-# --- без входа ---------------------------------------------------------------------------------
+# --- без входа ----------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("name", ["bookings:list", "bookings:create"])
@@ -132,7 +132,7 @@ def test_anonymous_user_cannot_create_booking(client, festival, venue):
     assert Booking.objects.count() == 0
 
 
-# --- чужие бронирования -------------------------------------------------------------------------
+# --- чужие бронирования -------------------------------------------------------------
 
 
 def test_user_cannot_open_edit_form_of_foreign_booking(authenticated_client, another_booking):
@@ -158,7 +158,7 @@ def test_user_cannot_cancel_foreign_booking(authenticated_client, another_bookin
     assert another_booking.status == "active"
 
 
-# --- создание -------------------------------------------------------------------------
+# --- создание -----------------------------------------------------------------------
 
 
 def test_create_assigns_current_user_as_owner(authenticated_client, user, venue, festival):
@@ -192,7 +192,7 @@ def test_create_on_busy_venue_shows_error_and_saves_nothing(authenticated_client
     assert Booking.objects.count() == 1
 
 
-# --- редактирование своего бронирования ------------------------------------------------------
+# --- редактирование своего бронирования ---------------------------------------------
 
 
 def test_owner_edit_form_opens_with_current_values(authenticated_client, booking):
@@ -228,7 +228,7 @@ def test_inactive_booking_cannot_be_edited(authenticated_client, fixture_name, r
     assert authenticated_client.get(edit_url(inactive)).status_code == 404
 
 
-# --- отмена ---------------------------------------------------------------------------
+# --- отмена -------------------------------------------------------------------------
 
 
 def test_cancel_by_post_changes_status_and_keeps_record(authenticated_client, booking):
