@@ -6,7 +6,9 @@ from django.contrib import admin
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import AbstractUser
+from django.db import IntegrityError, transaction
 
+from conftest import TEST_PASSWORD
 from users.admin import CustomUserAdmin
 from users.models import User
 
@@ -74,3 +76,48 @@ def test_admin_can_create_user_and_change_name(admin_client):
     assert response.status_code == 302
     user = User.objects.get(username="boris")
     assert user.name == "Борис" and user.check_password(PASSWORD)
+
+
+# --- ПР15: пользователь из общей фикстуры user --------------------------------------
+
+
+def test_user_fixture_creates_user_with_expected_data(user):
+    assert user.pk is not None
+    assert user.username == "test_user"
+    assert user.email == "test_user@example.com"
+    assert user.name == "Тестовый пользователь"
+
+
+def test_password_is_stored_as_hash(user):
+    """В базе лежит хеш, а не пароль; исходный пароль проходит проверку check_password()."""
+    stored = User.objects.get(pk=user.pk).password
+    assert stored != TEST_PASSWORD
+    assert stored.startswith("pbkdf2_sha256$")
+    assert user.check_password(TEST_PASSWORD)
+    assert not user.check_password("wrong_password")
+
+
+def test_two_users_with_same_password_get_different_hashes(user, another_user):
+    """Каждый пароль хешируется со своей солью."""
+    assert user.password != another_user.password
+
+
+def test_str_prefers_name_to_username(user):
+    assert str(user) == user.name
+
+
+def test_username_must_be_unique(user):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        User.objects.create_user("test_user", "x@example.com", "pw", name="Дубль")
+
+
+def test_new_user_has_no_privileges(user):
+    assert user.is_active
+    assert not user.is_staff and not user.is_superuser
+    assert not user.has_perm("bookings.change_booking")
+
+
+def test_create_superuser_sets_privilege_flags(db):
+    admin_user = User.objects.create_superuser("root", "root@example.com", "pw", name="Админ")
+    assert admin_user.is_staff and admin_user.is_superuser
+    assert admin_user.has_perm("bookings.change_booking")
